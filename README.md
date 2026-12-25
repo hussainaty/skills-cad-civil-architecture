@@ -2,6 +2,15 @@
 
 Area 6 of 10 under [ai-agent-skills](https://github.com/hussainaty/ai-agent-skills), which installs every area together.
 
-No skills yet. References: `cad-agent` (skills-cad-mechanical-3dprint) and the `archviz` skill in skills-blender-animation. Candidate skills: code-method member checks, plan and section drawings.
+## Skills
 
-Skills are added here only when one is written and tested; this repo stays a scope note until then.
+- [`structural-precheck`](skills/structural-precheck): preliminary beam and column sizing: bending, shear, deflection, buckling. Not a substitute for an engineer
+
+Every script is read-only and tested; `SKILL.md` says what was measured and what was not.
+
+## Check
+
+```
+python tools/validate_skills.py skills
+python tools/skill_pack.py verify
+```
