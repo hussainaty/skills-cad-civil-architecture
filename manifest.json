@@ -5,7 +5,7 @@
     {
       "name": "structural-precheck",
       "description": "Preliminary structural numbers for simple members - beams (simply supported or cantilever, uniform and point loads) give reactions, maximum moment and shear, bending and shear stress, and deflection against a span/limit ratio; columns give Euler load, buckling resistance and slenderness - each as PASS or FAIL with the utilisation ratio. Use for early sizing of a joist, lintel, shelf, steel beam or post, to sanity-check a hand or AI calculation, or before handing a design to an engineer. Never as the final design.",
-      "tree_sha256": "fe1b826731b86642ed47062e92c58a6d088aea95684534e1f9010201a926d777"
+      "tree_sha256": "478cc5e161018ec7d7056fddd31e9c7b18507d60a6b3712bf87a4cd771e8a425"
     }
   ]
 }

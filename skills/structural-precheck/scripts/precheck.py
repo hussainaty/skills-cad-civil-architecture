@@ -4,7 +4,7 @@
   beam   --support simple|cantilever --span 6 [--udl 5] [--point 10@3 ...]
          section: --rect 200x400 | --I-mm4 X --W-mm3 Y --Av-mm2 Z
          material: --E-gpa 200 --fy-mpa 275 [--gamma 1.1] [--limit 360]
-  column --length 3.5 --k 1.0 --load 400  section + material as above (--A-mm2 for user sections)
+  column --length 3.5 --k 1.0 --load 400 [--timber [--beta-c 0.2]]  section + material as above (--A-mm2 for user sections)
 
 Units: kN, kN/m, m, mm, MPa, GPa. Loads are factored for strength and unfactored for deflection
 unless --service-udl / --service-factor is given. Exit codes: 0 all PASS, 1 a FAIL, 2 usage error.
@@ -118,24 +118,32 @@ def column(args) -> list[dict]:
     if args.rect:                             # a free column buckles about its weak axis, whichever way it was typed
         b, h = sorted(float(x) for x in args.rect.lower().split("x"))
         sec["I"] = h * b ** 3 / 12
+    if args.timber and (args.E_gpa > 20 or args.fy_mpa > 100):
+        raise ValueError("--timber needs the timber's own values: E0.05 in --E-gpa and fc,0,k in --fy-mpa (the defaults are steel)")
     E = args.E_gpa * 1e3                      # MPa
     le = args.k * args.length * 1000          # mm
     r = math.sqrt(sec["I"] / sec["A"])
     lam = le / r
     p_cr = math.pi ** 2 * E * sec["I"] / le ** 2 / 1e3              # kN
     p_y = args.fy_mpa * sec["A"] / 1e3                                # kN
-    # Perry-Robertson style interaction (curve b, alpha 0.34) as in EN 1993-1-1 6.3.1
+    # Perry-Robertson style interaction: EN 1993-1-1 6.3.1 curve b (alpha 0.34), or EN 1995-1-1 6.3.2 for timber
     lam_bar = math.sqrt(p_y / p_cr)
-    phi = 0.5 * (1 + 0.34 * (lam_bar - 0.2) + lam_bar ** 2)
+    alpha, plateau = (args.beta_c, 0.3) if args.timber else (0.34, 0.2)
+    phi = 0.5 * (1 + alpha * (lam_bar - plateau) + lam_bar ** 2)
     chi = min(1.0, 1 / (phi + math.sqrt(max(phi ** 2 - lam_bar ** 2, 0))))
     n_rd = chi * p_y / args.gamma
+    curve = f"timber beta_c {alpha:g}" if args.timber else "steel curve b"
     res = [
-        {"id": "buckling", "value": f"N = {args.load:.1f} kN vs {n_rd:.1f} kN (chi {chi:.3f}, Euler {p_cr:.0f} kN)",
+        {"id": "buckling", "value": f"N = {args.load:.1f} kN vs {n_rd:.1f} kN (chi {chi:.3f}, Euler {p_cr:.0f} kN, {curve})",
          "ratio": args.load / n_rd},
         {"id": "slenderness", "value": f"KL/r = {lam:.0f}", "ratio": lam / args.max_slenderness},
     ]
     for r_ in res:
         r_["status"] = "PASS" if r_["ratio"] <= 1.0 else "FAIL"
+    if not args.timber and args.E_gpa < 20:
+        res.append({"id": "material", "status": "WARN", "ratio": 0.0, "value":
+                    f"E = {args.E_gpa:g} GPa looks like timber, but this is the steel curve and can overstate the capacity: "
+                    "use --timber with the 5th-percentile modulus E0.05"})
     return res
 
 
@@ -169,6 +177,8 @@ def main(argv=None) -> int:
     c = sub.choices["column"]
     c.add_argument("--length", type=float, required=True); c.add_argument("--k", type=float, default=1.0)
     c.add_argument("--load", type=float, required=True); c.add_argument("--max-slenderness", type=float, default=200.0)
+    c.add_argument("--timber", action="store_true", help="EN 1995-1-1 6.3.2: give fc,0,k in --fy-mpa, E0.05 in --E-gpa and gammaM/kmod in --gamma")
+    c.add_argument("--beta-c", type=float, default=0.2, help="with --timber: 0.2 solid timber, 0.1 glulam or LVL")
     a = ap.parse_args(argv)
     try:
         res = beam(a) if a.cmd == "beam" else column(a)
@@ -176,7 +186,7 @@ def main(argv=None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
     for r in res:
-        ratio = f"{r['ratio']:.2f}" if r["status"] != "INFO" else "    "
+        ratio = f"{r['ratio']:.2f}" if r["status"] in ("PASS", "FAIL") else "    "
         print(f"{r['status']:<5} {r['id']:<12} {ratio:>5}  {r['value']}")
     print("PRELIMINARY CHECK ONLY - not a design; a licensed engineer must verify loads, codes and connections.")
     if a.json:

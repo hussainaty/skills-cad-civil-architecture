@@ -1,3 +1,5 @@
+import contextlib
+import io
 import math
 import sys
 import unittest
@@ -69,6 +71,25 @@ class Checks(unittest.TestCase):
         self.assertEqual(pc.main(["column", "--length", "3", "--load", "500", "--rect", "100x100"]), 0)
         self.assertEqual(pc.main(["column", "--length", "3", "--load", "2500", "--rect", "100x100"]), 1)
         self.assertEqual(pc.main(["column", "--length", "12", "--load", "10", "--rect", "50x50"]), 1)   # KL/r 831
+
+    def test_timber_column_uses_eurocode_5(self):
+        # by hand: lambda 121.2, lambda_rel 2.198, k 3.105, kc 0.1887 -> 0.1887 * 24 * 40000 = 181.2 kN
+        base = ["column", "--length", "3.5", "--rect", "100x400", "--fy-mpa", "24"]
+        run = lambda *x: self.capture(base + list(x))
+        self.assertIn("vs 181.", run("--timber", "--E-gpa", "7.4", "--load", "150")[1])
+        self.assertEqual(run("--timber", "--E-gpa", "7.4", "--load", "150")[0], 0)
+        self.assertEqual(run("--timber", "--E-gpa", "7.4", "--load", "200")[0], 1)
+        self.assertIn("timber beta_c 0.2", run("--timber", "--E-gpa", "7.4", "--load", "150")[1])
+        self.assertEqual(run("--timber", "--load", "150")[0], 2)                                  # steel E left in
+        self.assertEqual(pc.main(["column", "--timber", "--length", "3.5", "--load", "1", "--rect", "100x400", "--E-gpa", "7.4"]), 2)
+        code, text = run("--E-gpa", "11", "--load", "150")
+        self.assertEqual(code, 0); self.assertIn("WARN  material", text)
+        self.assertNotIn("WARN", run("--E-gpa", "200", "--load", "150")[1])
+
+    def capture(self, argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            return pc.main(argv), out.getvalue()
 
     def test_column_buckles_about_its_weak_axis(self):
         # 100x400 timber post, 3.5 m, 400 kN: I = 400*100^3/12, about 241 kN capacity, however it is typed
