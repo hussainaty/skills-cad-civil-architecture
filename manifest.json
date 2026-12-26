@@ -3,6 +3,11 @@
   "version": 1,
   "skills": [
     {
+      "name": "concrete-precheck",
+      "description": "Preliminary reinforced concrete numbers to Eurocode 2 - tension steel for a beam or slab strip, shear with and without stirrups, the concrete strut limit, minimum and maximum steel, and a rectangular column with imperfection, slenderness and second-order moment - each as PASS or FAIL. Use for early sizing of a concrete beam, slab or column, to check drawn bars and stirrups, or to check a hand or AI calculation. Never the final design. For steel and timber members use structural-precheck.",
+      "tree_sha256": "af79027542a6da5130866c83f3561dc63892d2d98ebe5034906534f3d1a2e15c"
+    },
+    {
       "name": "structural-precheck",
       "description": "Preliminary structural numbers for simple members - beams (simply supported or cantilever, uniform and point loads) give reactions, maximum moment and shear, bending and shear stress, and deflection against a span/limit ratio; columns give Euler load, buckling resistance and slenderness - each as PASS or FAIL with the utilisation ratio. Use for early sizing of a joist, lintel, shelf, steel beam or post, to sanity-check a hand or AI calculation, or before handing a design to an engineer. Never as the final design.",
       "tree_sha256": "478cc5e161018ec7d7056fddd31e9c7b18507d60a6b3712bf87a4cd771e8a425"

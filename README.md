@@ -5,6 +5,7 @@ Area 6 of 10 under [ai-agent-skills](https://github.com/hussainaty/ai-agent-skil
 ## Skills
 
 - [`structural-precheck`](skills/structural-precheck): preliminary beam and column sizing: bending, shear, deflection, buckling. Not a substitute for an engineer
+- [`concrete-precheck`](skills/concrete-precheck): preliminary reinforced concrete to Eurocode 2: beam steel, stirrups, columns with second-order effects. Not a substitute for an engineer
 
 Every script is read-only and tested; `SKILL.md` says what was measured and what was not.
 
